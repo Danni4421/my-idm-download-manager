@@ -12,17 +12,17 @@ A lightweight, daemonized Internet Download Manager built with Rust for Linux en
 
 ### One-line Installation
 
-Install directly via `curl`:
+Install directly using `curl`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/user/idm-download-manager/main/install.sh | bash
+curl -fsSL https://intip.ajiahmad.my.id/idm-gweh-install | bash
 ```
 
 Or clone manually:
 
 ```bash
-git clone https://github.com/user/idm-download-manager.git
-cd idm-download-manager
+git clone https://github.com/Danni4421/my-idm-download-manager.git
+cd my-idm-download-manager
 ./install.sh
 ```
 

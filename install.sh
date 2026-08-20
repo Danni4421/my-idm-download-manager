@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-REPO_URL="https://github.com/user/idm-download-manager.git"
+REPO_URL="https://github.com/Danni4421/my-idm-download-manager.git"
 BIN_DIR="$HOME/.local/bin"
 SYSTEMD_DIR="$HOME/.config/systemd/user"
 
@@ -13,7 +13,7 @@ if [ -f "Cargo.toml" ]; then
 else
     TEMP_DIR=$(mktemp -d)
     trap 'rm -rf "$TEMP_DIR"' EXIT
-    echo "[IDM] Cloning repository..."
+    echo "[IDM] Cloning repository from $REPO_URL..."
     git clone --depth 1 "$REPO_URL" "$TEMP_DIR/idm-download-manager"
     BUILD_DIR="$TEMP_DIR/idm-download-manager"
 fi
