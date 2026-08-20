@@ -10,14 +10,19 @@ A lightweight, daemonized Internet Download Manager built with Rust for Linux en
 
 ## 🚀 Quick Start
 
-### Installation
+### One-line Installation
 
-Clone the repository and run the installation script:
+Install directly via `curl`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/user/idm-download-manager/main/install.sh | bash
+```
+
+Or clone manually:
 
 ```bash
 git clone https://github.com/user/idm-download-manager.git
 cd idm-download-manager
-chmod +x install.sh
 ./install.sh
 ```
 

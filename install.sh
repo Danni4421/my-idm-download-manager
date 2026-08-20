@@ -1,21 +1,31 @@
 #!/usr/bin/env bash
 set -e
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_URL="https://github.com/user/idm-download-manager.git"
 BIN_DIR="$HOME/.local/bin"
 SYSTEMD_DIR="$HOME/.config/systemd/user"
 
 mkdir -p "$BIN_DIR"
 mkdir -p "$SYSTEMD_DIR"
 
+if [ -f "Cargo.toml" ]; then
+    BUILD_DIR="$(pwd)"
+else
+    TEMP_DIR=$(mktemp -d)
+    trap 'rm -rf "$TEMP_DIR"' EXIT
+    echo "[IDM] Cloning repository..."
+    git clone --depth 1 "$REPO_URL" "$TEMP_DIR/idm-download-manager"
+    BUILD_DIR="$TEMP_DIR/idm-download-manager"
+fi
+
 echo "[IDM] Building release binary..."
-cargo build --release --manifest-path "$DIR/Cargo.toml"
+cargo build --release --manifest-path "$BUILD_DIR/Cargo.toml"
 
 echo "[IDM] Stopping existing background service if running..."
 systemctl --user stop idm.service 2>/dev/null || true
 
 echo "[IDM] Installing executable to $BIN_DIR/idm..."
-cp "$DIR/target/release/idm-download-manager" "$BIN_DIR/idm"
+cp "$BUILD_DIR/target/release/idm-download-manager" "$BIN_DIR/idm"
 chmod +x "$BIN_DIR/idm"
 
 echo "[IDM] Setting up systemd background service..."
