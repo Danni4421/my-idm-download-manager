@@ -13,8 +13,9 @@ pub fn handle_config(mut config: Config, args: &[String]) -> Result<(), Box<dyn 
             }
             "--chunks" => {
                 if i + 1 < args.len() {
-                    if let Ok(c) = args[i + 1].parse::<usize>() {
-                        config.num_chunks = c;
+                    match args[i + 1].parse::<usize>() {
+                        Ok(c) if c > 0 => config.num_chunks = c,
+                        _ => eprintln!("[IDM] Warning: --chunks requires positive integer, ignoring"),
                     }
                     i += 1;
                 }

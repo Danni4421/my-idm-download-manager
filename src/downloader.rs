@@ -6,24 +6,37 @@ use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-use crate::organizer::get_category;
+use crate::organizer::{get_category, to_kebab_case};
+
+/// Extract filename from URL, falling back to "download.file".
+pub fn filename_from_url(url: &str) -> String {
+    let path_part = url
+        .split('?')
+        .next()
+        .unwrap_or("")
+        .split('#')
+        .next()
+        .unwrap_or("");
+
+    let raw = path_part
+        .split('/')
+        .skip(3) // skip "http:" / "https:", "", "host:port"
+        .filter(|s| !s.is_empty())
+        .last()
+        .unwrap_or("download.file");
+
+    to_kebab_case(&percent_decode(raw))
+}
 
 pub async fn download_url(url: &str, target_dir: &Path, num_chunks: usize) -> Result<(), Box<dyn std::error::Error>> {
     let client = reqwest::Client::new();
-    let res = client.get(url).send().await?;
+    let res = client.get(url).send().await?.error_for_status()?;
 
-    let filename = url
-        .split('/')
-        .last()
-        .unwrap_or("download.file")
-        .split('?')
-        .next()
-        .unwrap_or("download.file");
-
-    let category = get_category(filename);
+    let filename = filename_from_url(url);
+    let category = get_category(&filename);
     let dest_dir = target_dir.join(category);
     fs::create_dir_all(&dest_dir)?;
-    let dest_file = dest_dir.join(filename);
+    let dest_file = dest_dir.join(&filename);
 
     let content_len = res
         .headers()
@@ -106,3 +119,56 @@ pub async fn download_url(url: &str, target_dir: &Path, num_chunks: usize) -> Re
 
     Ok(())
 }
+
+/// Decodes `%XX` escapes so names like `my%20file.pdf` become `my file.pdf`.
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let (Some(high), Some(low)) = (hex_value(bytes[i + 1]), hex_value(bytes[i + 2])) {
+                decoded.push(high * 16 + low);
+                i += 3;
+                continue;
+            }
+        }
+        decoded.push(bytes[i]);
+        i += 1;
+    }
+
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
+fn hex_value(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_filename_from_url() {
+        assert_eq!(
+            filename_from_url("https://example.com/path/My%20Document%20v1.pdf?query=1"),
+            "my-document-v1.pdf"
+        );
+        assert_eq!(filename_from_url("https://example.com/"), "download.file");
+    }
+
+    #[test]
+    fn test_percent_decode() {
+        assert_eq!(percent_decode("hello%20world"), "hello world");
+        assert_eq!(percent_decode("plain_text.txt"), "plain_text.txt");
+        assert_eq!(percent_decode("invalid%2"), "invalid%2");
+        assert_eq!(percent_decode("invalid%zz"), "invalid%zz");
+    }
+}
+

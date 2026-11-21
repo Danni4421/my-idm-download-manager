@@ -44,3 +44,16 @@ pub fn save_config(config: &Config) -> std::io::Result<()> {
     let json = serde_json::to_string_pretty(config)?;
     fs::write(path, json)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_default_config() {
+        let cfg = Config::default();
+        assert_eq!(cfg.num_chunks, 4);
+        assert!(cfg.download_dir.ends_with("Downloads"));
+    }
+}
+
